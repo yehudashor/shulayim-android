@@ -173,11 +173,13 @@ class ShulayimStorageAccessTest {
         }
         title.text = filename
         assertEquals(filename, title.text)
-        val save = requireNotNull(device.wait(Until.findObject(By.res("android:id/button1").pkg(picker).enabled(true)), 15_000)) {
-            "The real document save action is not enabled"
-        }
+        val saveSelector = By.res("android:id/button1").pkg(picker).enabled(true)
+        assertTrue("The real document save action is not enabled", device.wait(Until.hasObject(saveSelector), 15_000) == true)
         capture(screenshot)
-        save.click()
+        // Capturing the window can span a redraw; obtain the action from the current tree.
+        requireNotNull(device.wait(Until.findObject(saveSelector), 15_000)) {
+            "The real document save action disappeared before the click"
+        }.click()
         waitForPickerToClose(picker)
     }
 
@@ -192,17 +194,26 @@ class ShulayimStorageAccessTest {
             if (!list.scroll(Direction.DOWN, 0.7f)) break
             file = device.wait(Until.findObject(By.text(filename).pkg(picker)), 3_000)
         }
-        val selectedFile = requireNotNull(file) { "The exported backup is not visible in the real open-document picker" }
+        requireNotNull(file) { "The exported backup is not visible in the real open-document picker" }
         capture(screenshot)
-        selectedFile.click()
+        requireNotNull(device.wait(Until.findObject(By.text(filename).pkg(picker)), 3_000)) {
+            "The exported backup disappeared before selection in the real picker"
+        }.click()
         waitForPickerToClose(picker)
     }
 
     private fun waitForPicker(): String {
-        val root = requireNotNull(device.wait(Until.findObject(By.pkg(pickerPattern)), 20_000)) {
-            "Android DocumentsUI did not open"
+        val deadline = SystemClock.elapsedRealtime() + 20_000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            // Read the active window afresh: a UiObject2 found during the launch
+            // transition may already be stale when its package is queried.
+            val picker = device.currentPackageName
+            if (picker != null && pickerPattern.matcher(picker).matches() && device.hasObject(By.pkg(picker))) {
+                return picker
+            }
+            SystemClock.sleep(100)
         }
-        return requireNotNull(root.applicationPackage).also { check(it.endsWith(".documentsui")) }
+        throw AssertionError("Android DocumentsUI did not become the active visible window")
     }
 
     private fun selectDownloads(picker: String) {
