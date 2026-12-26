@@ -8,6 +8,14 @@
 
 **[התקנה מהגרסה האחרונה](https://github.com/yehudashor/shulayim-android/releases/latest) · [הוספה לאובטיניום](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.yehudashor.shulayim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fyehudashor%252Fshulayim-android%2522%252C%2522author%2522%253A%2522yehudashor%2522%252C%2522name%2522%253A%2522%25D7%25A9%25D7%2595%25D7%259C%25D7%2599%25D7%2599%25D7%259D%2522%257D) · [תוצאות הבדיקות](https://github.com/yehudashor/shulayim-android/actions/workflows/android-release.yml)**
 
+## מסכים מתוך האפליקציה
+
+| פתיחה | תגובה במצב כהה |
+|---|---|
+| ![מסך הפתיחה של שוליים](תיעוד/תמונות_האפליקציה/01_שוליים_מסך_הפתיחה.png) | ![מסך התגובה במצב כהה](תיעוד/תמונות_האפליקציה/02_שוליים_תגובה_במצב_כהה.png) |
+
+צילומי אמולטור אמיתיים, עם נתונים סינתטיים. תוצאות הריצה והיקף האימות מפורטים ב[מצב העבודה](תיעוד/01_מצב_העבודה.md).
+
 ## מה עושים עם שוליים
 
 | בזמן הקריאה | מה נשמר | בסוף הקריאה |

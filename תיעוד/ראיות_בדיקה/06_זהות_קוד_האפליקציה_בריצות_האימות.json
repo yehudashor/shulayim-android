@@ -1,0 +1,46 @@
+{
+  "commits": {
+    "run3": "62748c59a8334b5c6376b772aa1ac435cc92867c",
+    "run4": "03d6ee8ee256429747a8844d4a5290137d29f3cc",
+    "run5": "610e288fd7ce82c77f9003b96f61275e8ddd65d7"
+  },
+  "unchangedObjects": {
+    "app/src/main": {
+      "run3": "4816a1d3461039943cd2fe9f6360b47d5664676d",
+      "run4": "4816a1d3461039943cd2fe9f6360b47d5664676d",
+      "run5": "4816a1d3461039943cd2fe9f6360b47d5664676d"
+    },
+    "app/build.gradle.kts": {
+      "run3": "a18b099f7a8a3b645e398b7a264ceef7bd936351",
+      "run4": "a18b099f7a8a3b645e398b7a264ceef7bd936351",
+      "run5": "a18b099f7a8a3b645e398b7a264ceef7bd936351"
+    },
+    "core": {
+      "run3": "205d06713d669b807c8c9476eb618ab5407146d8",
+      "run4": "205d06713d669b807c8c9476eb618ab5407146d8",
+      "run5": "205d06713d669b807c8c9476eb618ab5407146d8"
+    },
+    "gradle": {
+      "run3": "4167f4ea961fcf6b4ae64c287eee7d16241e967e",
+      "run4": "4167f4ea961fcf6b4ae64c287eee7d16241e967e",
+      "run5": "4167f4ea961fcf6b4ae64c287eee7d16241e967e"
+    },
+    "build.gradle.kts": {
+      "run3": "bb4e3843b4681c0d3c55a96e03804efa7e4e436e",
+      "run4": "bb4e3843b4681c0d3c55a96e03804efa7e4e436e",
+      "run5": "bb4e3843b4681c0d3c55a96e03804efa7e4e436e"
+    },
+    "settings.gradle.kts": {
+      "run3": "833590e8c0e7ec1c7869f4f405d8e3d756a54c93",
+      "run4": "833590e8c0e7ec1c7869f4f405d8e3d756a54c93",
+      "run5": "833590e8c0e7ec1c7869f4f405d8e3d756a54c93"
+    },
+    "gradle.properties": {
+      "run3": "d8063ca0904f5e0ad20ec0a4f2351ecc5d6690bc",
+      "run4": "d8063ca0904f5e0ad20ec0a4f2351ecc5d6690bc",
+      "run5": "d8063ca0904f5e0ad20ec0a4f2351ecc5d6690bc"
+    }
+  },
+  "productionApplicationSourceUnchanged": true,
+  "releaseApkByteEqualityClaimed": false
+}

@@ -1,0 +1,82 @@
+{
+  "release": {
+    "schemaVersion": 1,
+    "applicationId": "io.github.yehudashor.shulayim",
+    "versionCode": 1005,
+    "versionName": "1.0.5",
+    "tag": "v1.0.5",
+    "sourceRepository": "yehudashor/shulayim-android",
+    "sourceCommit": "610e288fd7ce82c77f9003b96f61275e8ddd65d7",
+    "workflowRunNumber": 5,
+    "workflowRunUrl": "https://github.com/yehudashor/shulayim-android/actions/runs/51962648259",
+    "createdAt": "2026-12-26T14:47:14.855709+00:00",
+    "apkFile": "shulayim-1.0.5-universal.apk",
+    "apkSha256": "6681baeb2310c8464573ac087ef62fecb26219edc26dfb97a856789f5d384765",
+    "apkBytes": 1574856,
+    "certificateSha256": "60f6abfade1e367aaa120c9e01a1bea8071fb26c46816d74e8c1d2d353fb3d50",
+    "signatureVerified": true,
+    "releaseRuntimeVerified": true,
+    "upgradeFromVersionCode": 1,
+    "debuggable": false
+  },
+  "signedUpgrade": {
+    "schemaVersion": 1,
+    "status": "passed",
+    "applicationId": "io.github.yehudashor.shulayim",
+    "sourceCommit": "610e288fd7ce82c77f9003b96f61275e8ddd65d7",
+    "fromVersionCode": 1,
+    "toVersionCode": 1005,
+    "releaseApkSha256": "6681baeb2310c8464573ac087ef62fecb26219edc26dfb97a856789f5d384765",
+    "syntheticQuote": "מקור בדיקת שדרוג 7391.\nהשורה השנייה נשארת כפי שנכתבה.",
+    "syntheticNote": "release_upgrade_note_7391",
+    "automation": "Android UI Automator",
+    "certificateSha256": "60f6abfade1e367aaa120c9e01a1bea8071fb26c46816d74e8c1d2d353fb3d50",
+    "originalInstallation": {
+      "uid": 10209,
+      "androidUserId": 0,
+      "versionCode": 1,
+      "firstInstallTime": "2026-12-26 14:51:59"
+    },
+    "updatedInstallation": {
+      "uid": 10209,
+      "androidUserId": 0,
+      "versionCode": 1005,
+      "firstInstallTime": "2026-12-26 14:51:59"
+    },
+    "checks": [
+      "same-signing-certificate",
+      "real-version-increase",
+      "synthetic-share",
+      "saved-note",
+      "process-restart-persistence",
+      "install-r-without-data-clear",
+      "visible-content-after-upgrade",
+      "no-recorded-crash-or-anr"
+    ]
+  },
+  "testCases": {
+    "modelAndStorage": 49,
+    "releaseMechanism": 15,
+    "androidUi": 11,
+    "total": 75,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "releaseUrl": "https://github.com/yehudashor/shulayim-android/releases/tag/v1.0.5",
+  "downloadedApkVerification": {
+    "status": "passed",
+    "verifiedAt": "2026-12-26T14:57:13.101485+00:00",
+    "certificateSha256": "60f6abfade1e367aaa120c9e01a1bea8071fb26c46816d74e8c1d2d353fb3d50",
+    "apkSha256": "6681baeb2310c8464573ac087ef62fecb26219edc26dfb97a856789f5d384765",
+    "apkBytes": 1574856,
+    "debuggable": false,
+    "permissions": [
+      "io.github.yehudashor.shulayim.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "checksumsFileVerified": true,
+    "localSignatureVerified": true,
+    "runtimeReportMatchesDownloadedApk": true,
+    "runtimeReportSha256": "7d59a55ff63564cd60b6bb96429b34dc08280f3e5d57755a1c2c444f8b0148ae"
+  }
+}
