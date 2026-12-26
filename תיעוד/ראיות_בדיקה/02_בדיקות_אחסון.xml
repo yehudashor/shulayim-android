@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-26T13:48:31" hostname="e8a1c5bd80bf" time="23.635">
+<testsuite name="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-26T14:04:43" hostname="e8a1c5bd80bf" time="24.017">
   <properties/>
-  <testcase name="duplicatedRecordIdsAreRejectedWithoutMutatingLocalData" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="18.899"/>
-  <testcase name="importingNotebookUpdatesNeverDeletesItsExistingChildClips" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.33"/>
-  <testcase name="everyAcceptedLibraryFitsItsOwnBackupAndCapacityFailuresRollBack" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="2.54"/>
-  <testcase name="tooLongInputAndInvalidDatesLeaveTheDatabaseUnchanged" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.183"/>
-  <testcase name="freshInstallIsEmptyAndExamplesRequireAnExplicitAction" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.155"/>
-  <testcase name="backupRoundTripPreservesExactQuotationWhitespaceAndBidirectionalText" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.143"/>
-  <testcase name="backupMetadataMustBeExplicitAndSupported" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.105"/>
-  <testcase name="resolvingExcludingAndMarkingExportDoNotRewriteTheSource" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.251"/>
-  <testcase name="databasePersistsAcrossClosingAndReopeningTheProcessStorage" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.203"/>
-  <testcase name="invalidBackupDoesNotPartiallyImportOtherwiseValidRecords" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.201"/>
-  <testcase name="backupSizeLimitCountsUtf8BytesRatherThanOnlyCharacters" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.093"/>
-  <testcase name="mergeAcceptsNewerRecordsPreservesNewerLocalEditsAndIsIdempotent" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.2"/>
-  <testcase name="reorderingIsBoundedToTheSelectedNotebookAndDeleteCanBeUndone" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.325"/>
+  <testcase name="duplicatedRecordIdsAreRejectedWithoutMutatingLocalData" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="17.446"/>
+  <testcase name="importingNotebookUpdatesNeverDeletesItsExistingChildClips" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.498"/>
+  <testcase name="appendingAfterImportedPositionLimitCompactsOnlyTheTargetAndPreservesContent" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.843"/>
+  <testcase name="everyAcceptedLibraryFitsItsOwnBackupAndCapacityFailuresRollBack" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="3.211"/>
+  <testcase name="tooLongInputAndInvalidDatesLeaveTheDatabaseUnchanged" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.215"/>
+  <testcase name="freshInstallIsEmptyAndExamplesRequireAnExplicitAction" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.227"/>
+  <testcase name="backupRoundTripPreservesExactQuotationWhitespaceAndBidirectionalText" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.18"/>
+  <testcase name="backupMetadataMustBeExplicitAndSupported" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.179"/>
+  <testcase name="maximumTimestampsRemainValidAfterEditsAndBackupRoundTrip" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.231"/>
+  <testcase name="resolvingExcludingAndMarkingExportDoNotRewriteTheSource" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.149"/>
+  <testcase name="databasePersistsAcrossClosingAndReopeningTheProcessStorage" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.157"/>
+  <testcase name="invalidBackupDoesNotPartiallyImportOtherwiseValidRecords" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.133"/>
+  <testcase name="backupSizeLimitCountsUtf8BytesRatherThanOnlyCharacters" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.129"/>
+  <testcase name="mergeAcceptsNewerRecordsPreservesNewerLocalEditsAndIsIdempotent" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.156"/>
+  <testcase name="reorderingIsBoundedToTheSelectedNotebookAndDeleteCanBeUndone" classname="io.github.yehudashor.shulayim.data.ShulayimRepositoryTest" time="0.252"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import io.github.yehudashor.shulayim.designsystem.*
 import io.github.yehudashor.shulayim.model.*
 
-@Composable fun EditorScreen(snapshot: LibrarySnapshot, notebookId: String, original: Clip?, busy: Boolean, onCancel: () -> Unit,
+@Composable fun EditorScreen(snapshot: LibrarySnapshot, notebookId: String, original: Clip?, busy: Boolean, snackbar: SnackbarHostState, onCancel: () -> Unit,
     onSave: (String, String, String, IntentKind, String, String) -> Unit) {
     var selected by rememberSaveable(original?.id, notebookId) { mutableStateOf(original?.notebookId ?: notebookId) }
     var quote by rememberSaveable(original?.id) { mutableStateOf(original?.quote ?: "") }
@@ -37,11 +37,24 @@ import io.github.yehudashor.shulayim.model.*
     val goodUrl = url.isBlank() || runCatching { android.net.Uri.parse(url.trim()).let {
         it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank()
     } }.getOrDefault(false)
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TopAppBar(title = { Text(if (original == null) "לתפוס את המחשבה" else "המקור והמחשבה שלך") },
+    Scaffold(modifier = Modifier.fillMaxSize().imePadding(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { TopAppBar(title = { Text(if (original == null) "לתפוס את המחשבה" else "המקור והמחשבה שלך",
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
             navigationIcon = { IconButton(onClick = { back() }, enabled = !busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "חזרה") } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)) },
+        snackbarHost = { FeedbackHost(snackbar) },
+        bottomBar = { Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+            Box(Modifier.fillMaxWidth().padding(24.dp)) {
+                ShulayimPrimaryButton("לשמור את הנקודה", { onSave(selected, quote, note, kind, source.trim(), url.trim()) },
+                    Modifier.fillMaxWidth().testTag("save_clip"), enabled = !busy && quote.isNotBlank() && selected.isNotBlank() && goodUrl, leadingIcon = Icons.Outlined.Check)
+            }
+        } },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = !menu }) {
                 OutlinedTextField(value = snapshot.notebook(selected)?.title.orEmpty(), onValueChange = {}, readOnly = true, label = { Text("באיזה אוסף?") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menu) }, modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable))
@@ -71,10 +84,6 @@ import io.github.yehudashor.shulayim.model.*
                     isError = !goodUrl, supportingText = { Text(if (!goodUrl) "נדרש קישור אתר תקין" else "קישור שלא צורף לא יומצא אוטומטית") }, modifier = Modifier.fillMaxWidth())
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) { Box(Modifier.fillMaxWidth().padding(24.dp)) {
-            ShulayimPrimaryButton("לשמור את הנקודה", { onSave(selected, quote, note, kind, source.trim(), url.trim()) },
-                Modifier.fillMaxWidth().testTag("save_clip"), enabled = !busy && quote.isNotBlank() && selected.isNotBlank() && goodUrl, leadingIcon = Icons.Outlined.Check)
-        } }
     }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("לצאת בלי לשמור את העריכה?") },
         text = { Text(if (original == null) "הקטע החדש עדיין לא נשמר." else "הציטוט השמור יישאר. השינויים בהערה לא יישמרו.") },

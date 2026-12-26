@@ -13,7 +13,9 @@ import kotlinx.serialization.json.decodeFromJsonElement
 internal object BackupValidation {
     const val FORMAT = "shulayim-backup"
     const val SCHEMA_VERSION = 1
-    private const val MAX_TIMESTAMP = 253_402_300_799_999L
+    // Shared by validation and generated timestamps so every accepted record
+    // remains valid after a local edit and a subsequent backup round trip.
+    const val MAX_TIMESTAMP = 253_402_300_799_999L
 
     val json = Json {
         encodeDefaults = true

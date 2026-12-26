@@ -205,6 +205,98 @@ class ShulayimRepositoryTest {
     }
 
     @Test
+    fun maximumTimestampsRemainValidAfterEditsAndBackupRoundTrip() = runBlocking {
+        val maximum = BackupValidation.MAX_TIMESTAMP
+        val notebook = testNotebook().copy(createdAt = maximum, updatedAt = maximum)
+        val quote = "  מקור בקצה הטווח\n\tAPI: שלום\u200f  "
+        val clip = newClip(notebook.id, quote = quote).copy(
+            note = "הערה לפני עריכה", createdAt = maximum, updatedAt = maximum,
+        )
+        val originalBackup = encodeBackup(listOf(notebook), listOf(clip))
+        assertEquals(ImportReport(1, 1, 0, 0), repository.importBackup(originalBackup))
+
+        repository.updateNotebook(notebook.copy(title = "שם מעודכן בקצה הטווח", draftIntro = "פתיח מעודכן"))
+        repository.upsertClip(clip.copy(note = "  הערה מעודכנת\nללא אובדן תוכן  "))
+        repository.setResolved(clip.id, true)
+        repository.setIncluded(clip.id, false)
+        repository.markExported(notebook.id)
+        val edited = repository.snapshot.first()
+        assertEquals("שם מעודכן בקצה הטווח", edited.notebooks.single().title)
+        assertEquals("פתיח מעודכן", edited.notebooks.single().draftIntro)
+        assertEquals(maximum, edited.notebooks.single().updatedAt)
+        assertEquals(maximum, edited.notebooks.single().lastExportedAt)
+        assertEquals(notebook.createdAt, edited.notebooks.single().createdAt)
+        assertEquals(maximum, edited.clips.single().updatedAt)
+        assertEquals(clip.createdAt, edited.clips.single().createdAt)
+        assertEquals("  הערה מעודכנת\nללא אובדן תוכן  ", edited.clips.single().note)
+        assertTrue(edited.clips.single().resolved)
+        assertFalse(edited.clips.single().included)
+        assertArrayEquals(quote.toByteArray(Charsets.UTF_8), edited.clips.single().quote.toByteArray(Charsets.UTF_8))
+
+        // Saturation does not alter the existing local-wins policy for equal dates.
+        assertEquals(ImportReport(0, 0, 0, 0), repository.importBackup(originalBackup))
+        assertEquals(edited, repository.snapshot.first())
+        val backup = repository.exportBackup()
+        val restoredDatabase = memoryDatabase()
+        try {
+            val restoredRepository = ShulayimRepository(restoredDatabase, time::incrementAndGet)
+            assertEquals(ImportReport(1, 1, 0, 0), restoredRepository.importBackup(backup))
+            assertEquals(edited, restoredRepository.snapshot.first())
+        } finally {
+            restoredDatabase.close()
+        }
+    }
+
+    @Test
+    fun appendingAfterImportedPositionLimitCompactsOnlyTheTargetAndPreservesContent() = runBlocking {
+        val target = testNotebook()
+        val other = testNotebook()
+        val first = newClip(target.id, position = 7, quote = "  ראשון\nבלי שינוי  ")
+        val second = newClip(target.id, position = Limits.MAX_CLIPS, quote = "  שני\u200f  ")
+        val third = newClip(target.id, position = Limits.MAX_CLIPS, quote = "  שלישי\n  ")
+        val otherClip = newClip(other.id, position = Limits.MAX_CLIPS, quote = "  מקור באוסף אחר  ")
+        repository.importBackup(encodeBackup(listOf(target, other), listOf(third, otherClip, second, first)))
+        val before = repository.snapshot.first()
+        val originalOrder = before.clipsFor(target.id)
+        val appended = newClip(target.id, quote = "  נוסף בסוף\n  ").copy(note = "  הערה חדשה  ")
+
+        repository.appendClip(appended)
+        val after = repository.snapshot.first()
+        val ordered = after.clipsFor(target.id)
+        assertEquals(originalOrder.map { it.id } + appended.id, ordered.map { it.id })
+        assertEquals(listOf(0, 1, 2, 3), ordered.map { it.position })
+        originalOrder.forEachIndexed { index, original ->
+            val actual = ordered[index]
+            assertEquals(original.copy(position = index, updatedAt = actual.updatedAt), actual)
+            assertTrue(actual.updatedAt > original.updatedAt)
+        }
+        assertEquals(appended.quote, ordered.last().quote)
+        assertEquals(appended.note, ordered.last().note)
+        assertEquals(before.clipsFor(other.id), after.clipsFor(other.id))
+        assertEquals(before.notebook(other.id), after.notebook(other.id))
+
+        // With space available, appending does not rewrite existing positions or timestamps.
+        val another = newClip(target.id, quote = "עוד מקור")
+        repository.appendClip(another)
+        val afterSecond = repository.snapshot.first()
+        assertEquals(ordered, afterSecond.clipsFor(target.id).filter { it.id != another.id })
+        assertEquals(4, afterSecond.clipsFor(target.id).last().position)
+
+        // The same operation appends an existing clip moved from another notebook.
+        repository.appendClip(otherClip.copy(notebookId = target.id, position = 0))
+        val moved = repository.snapshot.first()
+        assertTrue(moved.clipsFor(other.id).isEmpty())
+        val movedClip = moved.clipsFor(target.id).last()
+        assertEquals(otherClip.id, movedClip.id)
+        assertEquals(5, movedClip.position)
+        assertEquals(otherClip.copy(notebookId = target.id, position = 5, updatedAt = movedClip.updatedAt), movedClip)
+        assertEquals(
+            moved.clips.associateBy { it.id },
+            BackupValidation.parse(repository.exportBackup()).clips.associateBy { it.id },
+        )
+    }
+
+    @Test
     fun tooLongInputAndInvalidDatesLeaveTheDatabaseUnchanged() = runBlocking {
         val notebookId = repository.createNotebook("גבולות")
         val before = repository.snapshot.first()

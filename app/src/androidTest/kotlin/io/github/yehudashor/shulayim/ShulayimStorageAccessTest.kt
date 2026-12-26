@@ -139,6 +139,7 @@ class ShulayimStorageAccessTest {
             val expectedReply = ReplyComposer.compose(restoredSnapshot.notebook(notebookId)!!, restoredSnapshot.clipsFor(notebookId))
             assertTrue(expectedReply.isNotEmpty())
             assertFalse(expectedReply.contains(excluded.quote))
+            compose.assertFeedbackDoesNotOverlap(compose.onNodeWithContentDescription("שמירת התגובה לקובץ"))
             compose.onNodeWithContentDescription("שמירת התגובה לקובץ").assertIsEnabled().performClick()
             val replyName = "שוליים_תגובה_בדיקת_מערכת_$suffix.md"
             saveThroughPicker(replyName, "24_בורר_שמירת_תגובה")
@@ -256,7 +257,7 @@ class ShulayimStorageAccessTest {
 
     private fun capture(name: String) {
         // Compose idle checks are deliberately not used while the system picker is foreground.
-        device.waitForIdle(1_000)
+        waitForAndroidRendering()
         val directory = File(app.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
         val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("Screenshot unavailable")
         try {

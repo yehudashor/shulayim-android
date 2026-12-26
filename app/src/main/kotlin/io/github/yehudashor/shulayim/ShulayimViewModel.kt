@@ -51,7 +51,7 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
         setActive(id); welcomeDone(); onCreated(id)
     }
     fun updateNotebook(notebook: Notebook, onSaved: () -> Unit = {}) = operate {
-        repository.updateNotebook(notebook.copy(updatedAt = System.currentTimeMillis()))
+        repository.updateNotebook(notebook)
         onSaved()
     }
     fun editIntroDraft(id: String, text: String) {
@@ -69,19 +69,21 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
         }
     }
     fun archiveNotebook(notebook: Notebook) = operate {
-        repository.updateNotebook(notebook.copy(archived = !notebook.archived, updatedAt = System.currentTimeMillis()))
+        repository.updateNotebook(notebook.copy(archived = !notebook.archived))
         messages.emit(if (notebook.archived) "האוסף חזר לשולחן" else "האוסף נשמר בארכיון")
     }
     fun saveClip(id: String?, notebookId: String, quote: String, note: String, kind: IntentKind, sourceTitle: String, sourceUrl: String, onSaved: (String) -> Unit) = operate {
         val now = System.currentTimeMillis()
         val old = snapshot.value.clips.firstOrNull { it.id == id }
         val clip = if (old != null) old.copy(notebookId = notebookId, note = note, kind = kind, sourceTitle = sourceTitle,
-            sourceUrl = sourceUrl, updatedAt = now,
-            position = if (old.notebookId == notebookId) old.position else (snapshot.value.clipsFor(notebookId).maxOfOrNull { it.position } ?: -1) + 1)
+            sourceUrl = sourceUrl,
+            position = if (old.notebookId == notebookId) old.position else 0)
         else Clip(id = UUID.randomUUID().toString(), notebookId = notebookId, quote = quote, note = note, kind = kind,
             sourceTitle = sourceTitle, sourceUrl = sourceUrl, createdAt = now, updatedAt = now,
-            position = (snapshot.value.clipsFor(notebookId).maxOfOrNull { it.position } ?: -1) + 1)
-        repository.upsertClip(clip); setActive(notebookId); onSaved(clip.id)
+            position = 0)
+        if (old == null || old.notebookId != notebookId) repository.appendClip(clip)
+        else repository.upsertClip(clip)
+        setActive(notebookId); onSaved(clip.id)
     }
     fun receive(input: SharedInput, onReceived: (String, String) -> Unit) = operate {
         val existingBook = receivedInputs[input.id] ?: snapshot.value.clips.firstOrNull { it.id == input.id }?.notebookId
@@ -91,8 +93,8 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
         val notebookId = activeId() ?: repository.createNotebook("הקריאה שלי")
         val now = System.currentTimeMillis()
         val clip = Clip(input.id, notebookId, input.text, sourceTitle = input.subject.take(Limits.MAX_TITLE),
-            createdAt = now, updatedAt = now, position = (snapshot.value.clipsFor(notebookId).maxOfOrNull { it.position } ?: -1) + 1)
-        repository.upsertClip(clip); receivedInputs[input.id] = notebookId; setActive(notebookId); welcomeDone(); onReceived(notebookId, clip.id)
+            createdAt = now, updatedAt = now, position = 0)
+        repository.appendClip(clip); receivedInputs[input.id] = notebookId; setActive(notebookId); welcomeDone(); onReceived(notebookId, clip.id)
         messages.emit("הציטוט נשמר. עכשיו אפשר להוסיף את מה שרצית להגיד.")
     }
     fun resolve(clip: Clip) = operate { repository.setResolved(clip.id, !clip.resolved) }

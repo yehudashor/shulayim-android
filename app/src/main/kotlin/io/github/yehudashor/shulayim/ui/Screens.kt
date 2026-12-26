@@ -73,15 +73,21 @@ fun LoadingScreen() { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.C
     onEdit: (Clip) -> Unit, onResolve: (Clip) -> Unit, onMove: (Clip, Int) -> Unit, onDelete: (Clip) -> Unit, onlyOpenInitially: Boolean = false) {
     var onlyOpen by rememberSaveable(notebook.id) { mutableStateOf(onlyOpenInitially && clips.any { !it.resolved }) }
     val visible = if (onlyOpen) clips.filterNot { it.resolved } else clips
+    val openCount = clips.count { !it.resolved }
+    val showFullTitle = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f || notebook.title.length > 18
     LazyColumn(Modifier.fillMaxSize().testTag("clip_list"), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (showFullTitle) Text(notebook.title, style = MaterialTheme.typography.headlineSmall)
                 if (notebook.sample) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(8.dp)) {
                     Text("אוסף לדוגמה · תוכן סינתטי", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
                 }
                 if (notebook.description.isNotBlank()) Text(notebook.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                    Column(Modifier.weight(1f)) { Text("${clips.count { !it.resolved }} נקודות פתוחות", style = MaterialTheme.typography.headlineMedium); Text("מתוך ${clips.size} קטעים ששמרת", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (openCount == 1) "נקודה פתוחה אחת" else "$openCount נקודות פתוחות", style = MaterialTheme.typography.headlineMedium)
+                        Text(if (clips.size == 1) "קטע אחד ששמרת" else "מתוך ${clips.size} קטעים ששמרת", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     FilledTonalIconButton(onClick = onAdd, enabled = !busy, modifier = Modifier.size(56.dp).testTag("add_clip")) { Icon(Icons.Outlined.Add, "לכידת קטע חדש") }
                 }
                 if (clips.isNotEmpty()) {
@@ -167,8 +173,12 @@ fun LoadingScreen() { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.C
 
 private data class SearchPage(val snapshot: LibrarySnapshot, val query: String, val hits: List<SearchHit>, val books: List<Notebook>)
 
+@Composable fun FeedbackHost(state: SnackbarHostState) {
+    SnackbarHost(state) { data -> Snackbar(data, modifier = Modifier.testTag("feedback_message")) }
+}
+
 @Composable fun DraftScreen(notebook: Notebook, clips: List<Clip>, busy: Boolean, onIntroChanged: (String) -> Unit, onInclude: (Clip) -> Unit,
-    onCopy: (String) -> Unit, onShare: (String) -> Unit, onExport: (String) -> Unit, introDraft: String?, onIntroEdited: (String) -> Unit) {
+    onCopy: (String) -> Unit, onShare: (String) -> Unit, onExport: (String) -> Unit, snackbar: SnackbarHostState, introDraft: String?, onIntroEdited: (String) -> Unit) {
     val intro = introDraft ?: notebook.draftIntro
     var choose by rememberSaveable { mutableStateOf(false) }
     var exact by rememberSaveable { mutableStateOf(false) }
@@ -184,10 +194,26 @@ private data class SearchPage(val snapshot: LibrarySnapshot, val query: String, 
     val reply = current?.first.orEmpty()
     val included = clips.count { it.included }
     val binderSafe = current?.second ?: true
-    Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Scaffold(modifier = Modifier.fillMaxSize().imePadding(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { FeedbackHost(snackbar) },
+        bottomBar = {
+        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!binderSafe) Text("התגובה גדולה להעתקה או לשיתוף ישיר. אפשר לשמור את כולה בקובץ.", style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShulayimPrimaryButton("להעתיק הכול", { onCopy(reply) }, Modifier.weight(1f).testTag("copy_reply"), reply.isNotEmpty() && !busy && binderSafe, Icons.Outlined.ContentCopy)
+                    FilledTonalIconButton(onClick = { onShare(reply) }, enabled = reply.isNotEmpty() && !busy && binderSafe, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.Share, "שיתוף התגובה") }
+                    OutlinedIconButton(onClick = { onExport(reply) }, enabled = reply.isNotEmpty() && !busy, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.FileDownload, "שמירת התגובה לקובץ") }
+                }
+            }
+        }
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
-                Text("${included} נקודות. קול אחד שלך.", style = MaterialTheme.typography.headlineMedium)
+                Text(if (included == 1) "נקודה אחת. קול אחד שלך." else "${included} נקודות. קול אחד שלך.", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(8.dp))
                 Text("המקורות וההערות נשמרים בדיוק. שום נקודה לא נשלחת לפני שתבחר לשתף.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -225,16 +251,6 @@ private data class SearchPage(val snapshot: LibrarySnapshot, val query: String, 
                             if (clip.sourceUrl.isNotBlank()) Text(clip.sourceUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                }
-            }
-        }
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!binderSafe) Text("התגובה גדולה להעתקה או לשיתוף ישיר. אפשר לשמור את כולה בקובץ.", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ShulayimPrimaryButton("להעתיק הכול", { onCopy(reply) }, Modifier.weight(1f).testTag("copy_reply"), reply.isNotEmpty() && !busy && binderSafe, Icons.Outlined.ContentCopy)
-                    FilledTonalIconButton(onClick = { onShare(reply) }, enabled = reply.isNotEmpty() && !busy && binderSafe, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.Share, "שיתוף התגובה") }
-                    OutlinedIconButton(onClick = { onExport(reply) }, enabled = reply.isNotEmpty() && !busy, modifier = Modifier.size(52.dp)) { Icon(Icons.Outlined.FileDownload, "שמירת התגובה לקובץ") }
                 }
             }
         }

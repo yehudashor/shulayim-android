@@ -18,6 +18,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -33,6 +35,7 @@ import io.github.yehudashor.shulayim.designsystem.*
 import io.github.yehudashor.shulayim.model.*
 import io.github.yehudashor.shulayim.ui.home.HomeScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm: ShulayimViewModel = viewModel()) {
@@ -63,7 +66,7 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
         notebookId = target; clipId = null; editorOrigin = "notebook"; screen = "editor"
     }
     fun back() { screen = when(screen) { "editor" -> editorOrigin; "draft" -> "notebook"; else -> "home" } }
-    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    LaunchedEffect(vm) { vm.messages.collectLatest { snackbar.showSnackbar(it) } }
     LaunchedEffect(sharedInput?.id, loaded) {
         if (loaded && sharedInput != null) {
             vm.receive(sharedInput) { book, clip ->
@@ -79,14 +82,19 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
     BackHandler(screen != "home" && screen != "editor") { back() }
     val dark = when (appearance) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val view = LocalView.current
-    SideEffect {
-        val activity = context as? android.app.Activity
-        if (activity != null) androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-        }
-    }
     ShulayimTheme(darkTheme = dark) {
+        val windowBackground = MaterialTheme.colorScheme.background.toArgb()
+        DisposableEffect(windowBackground, dark, view) {
+            val activity = context as? android.app.Activity
+            if (activity != null) {
+                activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowBackground))
+                androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            onDispose { }
+        }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val notebook = snapshot.notebook(notebookId)
             val rootScreen = screen in listOf("home", "notebooks", "search")
@@ -105,7 +113,7 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                         containerColor = MaterialTheme.colorScheme.background,
                         topBar = {
                             if (screen != "home" && screen != "editor") TopAppBar(
-                                title = { Text(when (screen) { "notebooks" -> "האוספים שלך"; "search" -> "למצוא את החוט"; "settings" -> "המרחב שלך"; "draft" -> "תגובה אחת. הכול בפנים."; else -> notebook?.title ?: "האוסף" }, maxLines = 1) },
+                                title = { Text(when (screen) { "notebooks" -> "האוספים שלך"; "search" -> "למצוא את החוט"; "settings" -> "המרחב שלך"; "draft" -> "תגובה אחת. הכול בפנים."; else -> notebook?.title ?: "האוסף" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 navigationIcon = { IconButton(onClick = { back() }, modifier = Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "חזרה") } },
                                 actions = {
                                     if (screen == "notebook" && notebook != null) {
@@ -123,7 +131,7 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                     modifier = Modifier.testTag("nav_${item.first}")) }
                             }
                         },
-                        snackbarHost = { SnackbarHost(snackbar) },
+                        snackbarHost = { if (screen !in listOf("editor", "draft")) FeedbackHost(snackbar) },
                     ) { padding ->
                         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                             when {
@@ -142,13 +150,13 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                 screen == "editor" -> {
                                     val clip = snapshot.clips.firstOrNull { it.id == clipId }
                                     if (clipId != null && clip == null) LoadingScreen()
-                                    else EditorScreen(snapshot, notebookId, clip, busy,
+                                    else EditorScreen(snapshot, notebookId, clip, busy, snackbar,
                                         onCancel = { back() }, onSave = { book, quote, note, kind, source, url ->
                                             vm.saveClip(clipId, book, quote, note, kind, source, url) { notebookId = book; screen = editorOrigin }
                                         })
                                 }
                                 notebook == null -> EmptyScreen("האוסף אינו זמין", "אפשר לחזור לשולחן ולבחור אוסף אחר.", "לשולחן", { screen = "home" })
-                                screen == "draft" -> DraftScreen(notebook, snapshot.clipsFor(notebook.id), busy,
+                                screen == "draft" -> DraftScreen(notebook, snapshot.clipsFor(notebook.id), busy, snackbar = snackbar,
                                     introDraft = introDrafts[notebook.id], onIntroEdited = { vm.editIntroDraft(notebook.id, it) },
                                     onIntroChanged = { vm.saveIntro(notebook.id, it) }, onInclude = vm::include,
                                     onCopy = { text ->

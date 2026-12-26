@@ -40,7 +40,7 @@ class ShulayimRepository internal constructor(
     }.flowOn(Dispatchers.Default)
 
     suspend fun createNotebook(title: String, description: String = "", colorIndex: Int = 0): String {
-        val now = clock()
+        val now = currentTimestamp()
         val notebook = Notebook(
             id = UUID.randomUUID().toString(), title = title, description = description,
             colorIndex = colorIndex, createdAt = now, updatedAt = now,
@@ -68,20 +68,32 @@ class ShulayimRepository internal constructor(
 
     suspend fun upsertClip(clip: Clip) {
         BackupValidation.clip(clip)
+        writeTransaction { upsertClipInTransaction(clip) }
+    }
+
+    /** Append a new or moved clip; the caller's position is not used. */
+    suspend fun appendClip(clip: Clip) {
+        val content = clip.copy(position = 0)
+        BackupValidation.clip(content)
         writeTransaction {
-            requireNotebook(clip.notebookId)
-            val current = dao.clip(clip.id)
-            if (current == null) {
-                require(dao.clipCount() < Limits.MAX_CLIPS) { "הגעת למספר הקטעים המרבי הנתמך באפליקציה." }
-                dao.insertClip(clip.copy(updatedAt = maxOf(clock(), clip.updatedAt)).toEntity())
+            requireNotebook(content.notebookId)
+            // Use the same stable ordering as the library. Excluding this ID
+            // also makes an explicitly re-appended existing clip occupy one slot.
+            val siblings = dao.clipsFor(content.notebookId).filterNot { it.id == content.id }
+            val lastPosition = siblings.lastOrNull()?.position ?: -1
+            val position = if (lastPosition >= Limits.MAX_CLIPS) {
+                // An imported sparse order may already end at the limit while
+                // containing only a few clips. Compact only in that case.
+                siblings.forEachIndexed { index, sibling ->
+                    if (sibling.position != index) {
+                        dao.updateClip(sibling.copy(position = index, updatedAt = nextTimestamp(sibling.updatedAt)))
+                    }
+                }
+                siblings.size
             } else {
-                dao.updateClip(clip.copy(
-                    createdAt = current.createdAt,
-                    updatedAt = nextTimestamp(current.updatedAt),
-                ).toEntity())
-                if (current.notebookId != clip.notebookId) touchNotebook(current.notebookId)
+                lastPosition + 1
             }
-            touchNotebook(clip.notebookId)
+            upsertClipInTransaction(content.copy(position = position))
         }
     }
 
@@ -151,7 +163,7 @@ class ShulayimRepository internal constructor(
     suspend fun exportBackup(): String = withContext(Dispatchers.Default) {
         val backup = database.withTransaction {
             BackupEnvelope(
-                exportedAt = clock(),
+                exportedAt = currentTimestamp(),
                 notebooks = dao.notebooks().map { it.toModel() },
                 clips = dao.clips().map { it.toModel() },
             )
@@ -192,7 +204,7 @@ class ShulayimRepository internal constructor(
     }
 
     suspend fun loadSample(): String {
-        val now = clock()
+        val now = currentTimestamp()
         val notebookId = UUID.randomUUID().toString()
         val notebook = Notebook(
             id = notebookId,
@@ -242,6 +254,22 @@ class ShulayimRepository internal constructor(
     private suspend fun requireClip(id: String): ClipEntity =
         requireNotNull(dao.clip(id)) { "הקטע הזה כבר אינו קיים." }
 
+    private suspend fun upsertClipInTransaction(clip: Clip) {
+        requireNotebook(clip.notebookId)
+        val current = dao.clip(clip.id)
+        if (current == null) {
+            require(dao.clipCount() < Limits.MAX_CLIPS) { "הגעת למספר הקטעים המרבי הנתמך באפליקציה." }
+            dao.insertClip(clip.copy(updatedAt = maxOf(currentTimestamp(), clip.updatedAt)).toEntity())
+        } else {
+            dao.updateClip(clip.copy(
+                createdAt = current.createdAt,
+                updatedAt = nextTimestamp(current.updatedAt),
+            ).toEntity())
+            if (current.notebookId != clip.notebookId) touchNotebook(current.notebookId)
+        }
+        touchNotebook(clip.notebookId)
+    }
+
     private suspend fun touchNotebook(id: String) {
         val current = requireNotebook(id)
         dao.updateNotebook(current.copy(updatedAt = nextTimestamp(current.updatedAt)))
@@ -257,5 +285,12 @@ class ShulayimRepository internal constructor(
         result
     }
 
-    private fun nextTimestamp(previous: Long): Long = maxOf(clock(), previous + 1L)
+    private fun currentTimestamp(): Long = clock().coerceIn(0L, BackupValidation.MAX_TIMESTAMP)
+
+    private fun nextTimestamp(previous: Long): Long = maxOf(
+        currentTimestamp(),
+        // Saturate at the supported boundary instead of making a valid imported
+        // record impossible to import again. Equal-time merges still keep local data.
+        previous.coerceAtMost(BackupValidation.MAX_TIMESTAMP - 1L) + 1L,
+    )
 }
