@@ -34,7 +34,9 @@ import io.github.yehudashor.shulayim.model.*
     val dirty = quote != (original?.quote ?: "") || note != (original?.note ?: "") || source != (original?.sourceTitle ?: "") || url != (original?.sourceUrl ?: "") || kind != (original?.kind ?: IntentKind.QUESTION) || selected != (original?.notebookId ?: notebookId)
     fun back() { if (dirty) discard = true else onCancel() }
     BackHandler { if (!busy) back() }
-    val goodUrl = url.isBlank() || url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+    val goodUrl = url.isBlank() || runCatching { android.net.Uri.parse(url.trim()).let {
+        it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank()
+    } }.getOrDefault(false)
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(title = { Text(if (original == null) "לתפוס את המחשבה" else "המקור והמחשבה שלך") },
             navigationIcon = { IconButton(onClick = { back() }, enabled = !busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "חזרה") } },

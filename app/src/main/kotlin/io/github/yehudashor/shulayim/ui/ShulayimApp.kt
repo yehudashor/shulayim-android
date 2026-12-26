@@ -41,12 +41,15 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
     val busy by vm.busy.collectAsStateWithLifecycle()
     val welcomed by vm.welcomed.collectAsStateWithLifecycle()
     val appearance by vm.appearance.collectAsStateWithLifecycle()
+    val introDrafts by vm.introDrafts.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf("home") }
     var notebookId by rememberSaveable { mutableStateOf("") }
     var clipId by rememberSaveable { mutableStateOf<String?>(null) }
     var openOnly by rememberSaveable { mutableStateOf(false) }
     var showCreate by rememberSaveable { mutableStateOf(false) }
-    var editNotebook by remember { mutableStateOf<Notebook?>(null) }
+    var editNotebookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var editorOrigin by rememberSaveable { mutableStateOf("notebook") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -57,14 +60,17 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
     fun capture(id: String? = null) {
         val target = id ?: vm.activeId()
         if (target == null) { showCreate = true; return }
-        notebookId = target; clipId = null; screen = "editor"
+        notebookId = target; clipId = null; editorOrigin = "notebook"; screen = "editor"
     }
-    fun back() { screen = if (screen == "draft" || screen == "editor") "notebook" else "home" }
+    fun back() { screen = when(screen) { "editor" -> editorOrigin; "draft" -> "notebook"; else -> "home" } }
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(sharedInput?.id, loaded) {
         if (loaded && sharedInput != null) {
             vm.receive(sharedInput) { book, clip ->
-                if (screen != "editor") { notebookId = book; clipId = clip; screen = "editor" }
+                if (screen != "editor") {
+                    editorOrigin = if (screen in listOf("draft", "search")) screen else "notebook"
+                    notebookId = book; clipId = clip; screen = "editor"
+                }
                 else vm.notify("המקור החדש נשמר באוסף. ההערה שבעריכה נשארה פתוחה.")
                 onShareConsumed(sharedInput.id)
             }
@@ -103,7 +109,7 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                 navigationIcon = { IconButton(onClick = { back() }, modifier = Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "חזרה") } },
                                 actions = {
                                     if (screen == "notebook" && notebook != null) {
-                                        IconButton(onClick = { editNotebook = notebook }) { Icon(Icons.Outlined.Edit, "עריכת פרטי האוסף") }
+                                        IconButton(onClick = { editNotebookId = notebook.id }) { Icon(Icons.Outlined.Edit, "עריכת פרטי האוסף") }
                                         IconButton(onClick = { vm.archiveNotebook(notebook) }) { Icon(if (notebook.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, if (notebook.archived) "שחזור האוסף" else "שמירה בארכיון") }
                                     } else if (rootScreen) IconButton(onClick = { screen = "settings" }) { Icon(Icons.Outlined.Settings, "הגדרות וגיבוי") }
                                 },
@@ -126,7 +132,9 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                     onCreateNotebook = { showCreate = true }, onCapture = { capture() }, onShowAll = { screen = "notebooks" },
                                     onLoadSample = { vm.loadSample { screen = "home" } }, onSettings = { screen = "settings" })
                                 screen == "notebooks" -> NotebooksScreen(snapshot, ::openNotebook, { showCreate = true })
-                                screen == "search" -> SearchScreen(snapshot, onNotebook = ::openNotebook) { book, clip -> notebookId = book; clipId = clip; screen = "editor" }
+                                screen == "search" -> SearchScreen(snapshot, searchQuery, { searchQuery = it }, onNotebook = ::openNotebook) { book, clip ->
+                                    notebookId = book; vm.setActive(book); clipId = clip; editorOrigin = "search"; screen = "editor"
+                                }
                                 screen == "settings" -> SettingsScreen(appearance, vm::setAppearance,
                                     onExport = { exportBackup.launch("שוליים_גיבוי_${java.time.LocalDate.now()}.json") },
                                     onImport = { importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
@@ -136,12 +144,13 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                     if (clipId != null && clip == null) LoadingScreen()
                                     else EditorScreen(snapshot, notebookId, clip, busy,
                                         onCancel = { back() }, onSave = { book, quote, note, kind, source, url ->
-                                            vm.saveClip(clipId, book, quote, note, kind, source, url) { notebookId = book; screen = "notebook" }
+                                            vm.saveClip(clipId, book, quote, note, kind, source, url) { notebookId = book; screen = editorOrigin }
                                         })
                                 }
                                 notebook == null -> EmptyScreen("האוסף אינו זמין", "אפשר לחזור לשולחן ולבחור אוסף אחר.", "לשולחן", { screen = "home" })
                                 screen == "draft" -> DraftScreen(notebook, snapshot.clipsFor(notebook.id), busy,
-                                    onIntroChanged = { vm.updateNotebook(notebook.copy(draftIntro = it)) }, onInclude = vm::include,
+                                    introDraft = introDrafts[notebook.id], onIntroEdited = { vm.editIntroDraft(notebook.id, it) },
+                                    onIntroChanged = { vm.saveIntro(notebook.id, it) }, onInclude = vm::include,
                                     onCopy = { text ->
                                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("תגובה משוליים", text))
                                         vm.markExported(notebook.id); vm.notify("התגובה הועתקה, עם כל המקורות שבחרת")
@@ -151,9 +160,9 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
                                     }, onExport = { text -> vm.prepareDraftExport(text, notebook.id) { exportReply.launch("שוליים_תגובה_${java.time.LocalDate.now()}.md") } })
                                 else -> NotebookScreen(notebook, snapshot.clipsFor(notebook.id), busy, onlyOpenInitially = openOnly,
                                     onAdd = { capture(notebook.id) }, onDraft = { screen = "draft" },
-                                    onEdit = { clip -> clipId = clip.id; screen = "editor" }, onResolve = vm::resolve,
-                                    onMove = vm::move, onDelete = { clip -> vm.delete(clip) { scope.launch {
-                                        if (snackbar.showSnackbar("הקטע הוסר", actionLabel = "ביטול", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) vm.undoDelete()
+                                    onEdit = { clip -> clipId = clip.id; editorOrigin = "notebook"; screen = "editor" }, onResolve = vm::resolve,
+                                    onMove = vm::move, onDelete = { clip -> vm.delete(clip) { deleted -> scope.launch {
+                                        if (snackbar.showSnackbar("הקטע הוסר", actionLabel = "ביטול", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) vm.undoDelete(deleted)
                                     } } })
                             }
                             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -164,8 +173,8 @@ fun ShulayimApp(sharedInput: SharedInput?, onShareConsumed: (String) -> Unit, vm
             if (showCreate) NotebookDialog(onDismiss = { showCreate = false }, busy = busy, onSave = { title, description ->
                 vm.createNotebook(title, description) { id -> showCreate = false; openNotebook(id) }
             })
-            editNotebook?.let { book -> NotebookDialog(initial = book, onDismiss = { editNotebook = null }, busy = busy, onSave = { title, description ->
-                vm.updateNotebook(book.copy(title = title, description = description)) { editNotebook = null }
+            snapshot.notebook(editNotebookId)?.let { book -> NotebookDialog(initial = book, onDismiss = { editNotebookId = null }, busy = busy, onSave = { title, description ->
+                vm.updateNotebook(book.copy(title = title, description = description)) { editNotebookId = null }
             }) }
         }
     }

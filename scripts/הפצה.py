@@ -210,6 +210,16 @@ def obtainium_link() -> str:
     return "https://apps.obtainium.imranr.dev/redirect?r=" + quote(app_link, safe="")
 
 
+def verify_runtime_report(report: dict, metadata: dict, apk_sha256: str, certificate: str) -> None:
+    expected = {
+        "status": "passed", "applicationId": APP_ID, "sourceCommit": metadata["sourceCommit"],
+        "fromVersionCode": 1, "toVersionCode": metadata["versionCode"],
+        "releaseApkSha256": apk_sha256, "certificateSha256": certificate,
+    }
+    if any(report.get(key) != value for key, value in expected.items()):
+        raise ValueError("The signed runtime/upgrade evidence does not match this release APK")
+
+
 def verify_command(args: argparse.Namespace) -> None:
     metadata = read_json(args.metadata)
     if metadata["sourceRepository"] != REPOSITORY or metadata["applicationId"] != APP_ID:
@@ -218,6 +228,8 @@ def verify_command(args: argparse.Namespace) -> None:
     fingerprint = verify_certificate(signature, args.certificate.read_text())
     badging = command([android_tool("aapt"), "dump", "badging", str(args.apk)])
     verify_badging(badging, metadata)
+    runtime_report = read_json(args.runtime_report)
+    verify_runtime_report(runtime_report, metadata, checksum(args.apk), fingerprint)
     args.output.mkdir(parents=True, exist_ok=True)
     # Stable ASCII asset names avoid GitHub's documented filename rewriting.
     # The release title, descriptions, and user delivery retain Hebrew names.
@@ -230,6 +242,8 @@ def verify_command(args: argparse.Namespace) -> None:
         "apkBytes": target.stat().st_size,
         "certificateSha256": fingerprint,
         "signatureVerified": True,
+        "releaseRuntimeVerified": True,
+        "upgradeFromVersionCode": runtime_report["fromVersionCode"],
         "debuggable": False,
     })
     write_json(args.output / "shulayim-release.json", metadata)
@@ -253,6 +267,7 @@ def verify_command(args: argparse.Namespace) -> None:
 - [קוד המקור המדויק](https://github.com/{REPOSITORY}/commit/{metadata['sourceCommit']}).
 - [ריצת הבנייה והבדיקות]({metadata['workflowRunUrl']}).
 - לפני הפרסום עברו בדיקות יחידה, בדיקות אחסון, בדיקת `Lint` ובדיקות ממשק באמולטור באותה ריצה.
+- קובץ ההפצה החתום הותקן באמולטור ונבדקו שמירת מקור והערה, סגירת תהליך ושדרוג בהתקנה מעל קדם־גרסה חתומה, ללא מחיקת נתונים.
 - מספר הגרסה הפנימי: `{metadata['versionCode']}`.
 - טביעת אצבע ציבורית של תעודת החתימה: `{fingerprint}`.
 - סכום ביקורת של קובץ ההתקנה, מסוג `SHA-256`: `{metadata['apkSha256']}`.
@@ -273,7 +288,7 @@ def publish_command(args: argparse.Namespace) -> None:
         raise ValueError("Invalid release tag")
     if not re.fullmatch(r"[0-9a-f]{40}", metadata["sourceCommit"]):
         raise ValueError("Invalid release commit")
-    if metadata.get("signatureVerified") is not True or metadata.get("debuggable") is not False:
+    if metadata.get("signatureVerified") is not True or metadata.get("releaseRuntimeVerified") is not True or metadata.get("debuggable") is not False:
         raise ValueError("The release APK has not passed verification")
     apk = args.directory / metadata["apkFile"]
     if apk.parent.resolve() != args.directory.resolve() or checksum(apk) != metadata["apkSha256"]:
@@ -327,6 +342,7 @@ def main() -> None:
     verify = commands.add_parser("verify")
     verify.add_argument("--metadata", type=Path, required=True)
     verify.add_argument("--apk", type=Path, required=True)
+    verify.add_argument("--runtime-report", type=Path, required=True)
     verify.add_argument("--certificate", type=Path, default=ROOT / "scripts" / "תעודת_חתימה.sha256")
     verify.add_argument("--output", type=Path, required=True)
     verify.set_defaults(run=verify_command)

@@ -78,6 +78,16 @@ class ReleaseSafetyTest(unittest.TestCase):
         with patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, "", "release not found\n")):
             self.assertIsNone(release.release_for_tag("v1.0.7"))
 
+    def test_runtime_evidence_for_a_different_binary_or_version_is_rejected(self):
+        report = {"status": "passed", "applicationId": release.APP_ID, "sourceCommit": "a" * 40,
+                  "fromVersionCode": 1, "toVersionCode": 1007, "releaseApkSha256": "b" * 64, "certificateSha256": "c" * 64}
+        release.verify_runtime_report(report, self.metadata, "b" * 64, "c" * 64)
+        for key, value in [("status", "failed"), ("toVersionCode", 1006), ("sourceCommit", "d" * 40),
+                           ("releaseApkSha256", "e" * 64), ("certificateSha256", "f" * 64)]:
+            changed = {**report, key: value}
+            with self.assertRaises(ValueError):
+                release.verify_runtime_report(changed, self.metadata, "b" * 64, "c" * 64)
+
 
 if __name__ == "__main__":
     unittest.main()

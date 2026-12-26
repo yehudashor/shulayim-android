@@ -1,7 +1,7 @@
 {
   "date": "2026-12-26",
   "status": "passed",
-  "command": "gradle :core:model:test :core:data:testDebugUnitTest --no-daemon --max-workers=2 --info",
+  "command": "gradle :core:model:test :core:data:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease --no-daemon --max-workers=2",
   "gradle_version": "8.11.1",
   "java_version": "17.0.21.1",
   "agp_version": "8.9.2",
@@ -10,7 +10,7 @@
   "robolectric_version": "4.14.1",
   "robolectric_sdk": 34,
   "compile_sdk": 35,
-  "total_tests": 42,
+  "total_tests": 47,
   "suites": [
     {
       "name": "io.github.yehudashor.shulayim.model.ReplyComposerTest",
@@ -18,7 +18,7 @@
       "failures": 0,
       "errors": 0,
       "skipped": 0,
-      "seconds": 1.029,
+      "seconds": 0.323,
       "report": "תיעוד/ראיות_בדיקה/01_בדיקות_מודל.xml",
       "test_cases": [
         "missing external source is represented only by an explicit local anchor",
@@ -58,7 +58,7 @@
       "failures": 0,
       "errors": 0,
       "skipped": 0,
-      "seconds": 50.606,
+      "seconds": 23.635,
       "report": "תיעוד/ראיות_בדיקה/02_בדיקות_אחסון.xml",
       "test_cases": [
         "duplicatedRecordIdsAreRejectedWithoutMutatingLocalData",
@@ -75,6 +75,22 @@
         "mergeAcceptsNewerRecordsPreservesNewerLocalEditsAndIsIdempotent",
         "reorderingIsBoundedToTheSelectedNotebookAndDeleteCanBeUndone"
       ]
+    },
+    {
+      "name": "io.github.yehudashor.shulayim.model.BackupTextTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.078,
+      "report": "תיעוד/ראיות_בדיקה/04_בדיקת_קידוד_גיבוי.xml",
+      "test_cases": [
+        "truncated UTF-8 sequence is rejected instead of becoming replacement text",
+        "Hebrew source retains spaces line endings and combining marks",
+        "empty input remains empty for backup format validation",
+        "mixed source retains directional marks emoji and literal replacement character",
+        "invalid UTF-8 byte is rejected instead of becoming replacement text"
+      ]
     }
   ],
   "source_sha256": {
@@ -90,7 +106,9 @@
     "core/model/src/main/kotlin/io/github/yehudashor/shulayim/model/Models.kt": "6cd1d1a6b1a86f04239fc771c559ff32c6cf90adce74db10340b42a2368f5167",
     "core/model/src/main/kotlin/io/github/yehudashor/shulayim/model/ReplyComposer.kt": "5611ff9addd56b134ce686207d9011fb8c9c42bc27f297c1f21871e9dd90862b",
     "core/model/src/test/kotlin/io/github/yehudashor/shulayim/model/ReplyComposerTest.kt": "dcc484c5ec348348bfa682b74c1e82ddceda2a7b0a828239910f40b81f87bde0",
-    "settings.gradle.kts": "7ed71f2c0bfeefb4776c39f5143915e1c16ce334f080dc259eb1edd5d7117064"
+    "settings.gradle.kts": "7ed71f2c0bfeefb4776c39f5143915e1c16ce334f080dc259eb1edd5d7117064",
+    "core/model/src/main/kotlin/io/github/yehudashor/shulayim/model/BackupText.kt": "2ed9ec1a5c351f0f3642f458ec4ad71b6f05fa3dee5347906c2ac972b290b3c1",
+    "core/model/src/test/kotlin/io/github/yehudashor/shulayim/model/BackupTextTest.kt": "ca0be872645b94e79cebc469f554cd0b55cf6c63581d2955fca48df4c4ee6db2"
   },
   "scope": "בדיקות מודל ואחסון במחשב הבנייה. הבדיקה כוללת מסד מקומי אמיתי תחת סביבת הבדיקה, ואינה מוצגת כבדיקת ממשק על מכשיר."
 }

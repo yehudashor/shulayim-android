@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="io.github.yehudashor.shulayim.model.ReplyComposerTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-12-26T13:18:49" hostname="e8a1c5bd80bf" time="1.029">
+<testsuite name="io.github.yehudashor.shulayim.model.ReplyComposerTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-12-26T13:41:21" hostname="e8a1c5bd80bf" time="0.323">
   <properties/>
-  <testcase name="missing external source is represented only by an explicit local anchor" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.498"/>
-  <testcase name="matching a notebook includes only its own clips" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.156"/>
-  <testcase name="captured instructions and markdown are quoted without interpretation" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
-  <testcase name="search results have stable recent order independent of list input order" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.008"/>
-  <testcase name="notebook matching requires all terms in notebook metadata and never guesses from clips" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.041"/>
-  <testcase name="each intention is labelled in Hebrew and blank notes remain editable slots" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.037"/>
+  <testcase name="missing external source is represented only by an explicit local anchor" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.19"/>
+  <testcase name="matching a notebook includes only its own clips" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.068"/>
+  <testcase name="captured instructions and markdown are quoted without interpretation" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
+  <testcase name="search results have stable recent order independent of list input order" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.005"/>
+  <testcase name="notebook matching requires all terms in notebook metadata and never guesses from clips" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.002"/>
+  <testcase name="each intention is labelled in Hebrew and blank notes remain editable slots" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.004"/>
   <testcase name="orphan clips are ignored and empty notebooks cannot fabricate search hits" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
   <testcase name="archived resolved and excluded clips are still searchable" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
-  <testcase name="no selected clips means no misleading draft" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.01"/>
+  <testcase name="no selected clips means no misleading draft" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
   <testcase name="blank or mark-only queries do not expose every clip" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
-  <testcase name="one reply has a title intention quote and distinct response" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
-  <testcase name="ordering uses position then creation time then id regardless of input order" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.011"/>
-  <testcase name="notebook search returns matching empty and archived collections" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
-  <testcase name="case-insensitive search does not depend on the device locale" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.013"/>
-  <testcase name="local anchors survive edits and reordering and cannot break code spans" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.024"/>
-  <testcase name="CRLF and standalone carriage returns are preserved rather than normalized" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.017"/>
-  <testcase name="notebook result order is stable by update creation and identifier" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.012"/>
-  <testcase name="external source fields appear only when supplied and are preserved" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.052"/>
+  <testcase name="one reply has a title intention quote and distinct response" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="ordering uses position then creation time then id regardless of input order" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="notebook search returns matching empty and archived collections" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
+  <testcase name="case-insensitive search does not depend on the device locale" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="local anchors survive edits and reordering and cannot break code spans" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.006"/>
+  <testcase name="CRLF and standalone carriage returns are preserved rather than normalized" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.002"/>
+  <testcase name="notebook result order is stable by update creation and identifier" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="external source fields appear only when supplied and are preserved" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.005"/>
   <testcase name="Hebrew search ignores vowel marks and returns the untouched original" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
-  <testcase name="mixed directional text code punctuation and emoji remain literal" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.008"/>
-  <testcase name="query terms can match separate fields and all terms are required" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.012"/>
-  <testcase name="blank notebook search is empty even for many collections" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
-  <testcase name="search covers notes source titles URLs descriptions and intention labels" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.009"/>
-  <testcase name="every original line including blanks indentation and trailing newline survives" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.007"/>
-  <testcase name="search tolerates formatting marks non-breaking spaces and compatibility letters" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.009"/>
-  <testcase name="maximum supported quote is never shortened during export" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.051"/>
+  <testcase name="mixed directional text code punctuation and emoji remain literal" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
+  <testcase name="query terms can match separate fields and all terms are required" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="blank notebook search is empty even for many collections" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="search covers notes source titles URLs descriptions and intention labels" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="every original line including blanks indentation and trailing newline survives" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
+  <testcase name="search tolerates formatting marks non-breaking spaces and compatibility letters" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
+  <testcase name="maximum supported quote is never shortened during export" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.02"/>
   <testcase name="only explicitly included clips from this notebook are composed" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.001"/>
   <testcase name="notebook search shares Hebrew and English normalization without rewriting titles" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
-  <testcase name="edited introduction is preserved and a cleared introduction stays absent" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.002"/>
+  <testcase name="edited introduction is preserved and a cleared introduction stays absent" classname="io.github.yehudashor.shulayim.model.ReplyComposerTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

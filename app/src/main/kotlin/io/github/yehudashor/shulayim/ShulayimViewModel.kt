@@ -24,8 +24,9 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val appearance = MutableStateFlow(prefs.getString("appearance", "system") ?: "system")
     val welcomed = MutableStateFlow(prefs.getBoolean("welcomed", false))
+    val introDrafts = MutableStateFlow(prefs.all.entries.filter { it.key.startsWith("intro_draft_") && it.value is String }
+        .associate { it.key.removePrefix("intro_draft_") to (it.value as String) })
     private val operations = Mutex()
-    private var lastDeleted: Clip? = null
     private val receivedInputs = mutableMapOf<String, String>()
 
     fun setAppearance(value: String) { appearance.value = value; prefs.edit().putString("appearance", value).apply() }
@@ -52,6 +53,20 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
     fun updateNotebook(notebook: Notebook, onSaved: () -> Unit = {}) = operate {
         repository.updateNotebook(notebook.copy(updatedAt = System.currentTimeMillis()))
         onSaved()
+    }
+    fun editIntroDraft(id: String, text: String) {
+        if (text.length > Limits.MAX_NOTE) return
+        introDrafts.value = introDrafts.value + (id to text)
+        prefs.edit().putString("intro_draft_$id", text).apply()
+    }
+    fun saveIntro(id: String, text: String) = operate {
+        val notebook = requireNotNull(snapshot.value.notebook(id)) { "האוסף אינו זמין לשמירה" }
+        repository.updateNotebook(notebook.copy(draftIntro = text))
+        snapshot.first { it.notebook(id)?.draftIntro == text }
+        if (introDrafts.value[id] == text) {
+            introDrafts.value = introDrafts.value - id
+            prefs.edit().remove("intro_draft_$id").apply()
+        }
     }
     fun archiveNotebook(notebook: Notebook) = operate {
         repository.updateNotebook(notebook.copy(archived = !notebook.archived, updatedAt = System.currentTimeMillis()))
@@ -83,8 +98,8 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
     fun resolve(clip: Clip) = operate { repository.setResolved(clip.id, !clip.resolved) }
     fun include(clip: Clip) = operate { repository.setIncluded(clip.id, !clip.included) }
     fun move(clip: Clip, delta: Int) = operate { repository.moveClip(clip.id, delta) }
-    fun delete(clip: Clip, onDeleted: () -> Unit) = operate { lastDeleted = repository.deleteClip(clip.id); onDeleted() }
-    fun undoDelete() = operate { lastDeleted?.let { repository.restoreClip(it); lastDeleted = null; messages.emit("הקטע שוחזר") } }
+    fun delete(clip: Clip, onDeleted: (Clip) -> Unit) = operate { repository.deleteClip(clip.id)?.let(onDeleted) }
+    fun undoDelete(clip: Clip) = operate { repository.restoreClip(clip); messages.emit("הקטע שוחזר") }
     fun loadSample(onLoaded: (String) -> Unit) = operate { val id = repository.loadSample(); welcomeDone(); setActive(id); onLoaded(id) }
     fun markExported(id: String) = operate { repository.markExported(id) }
     fun exportBackup(uri: Uri) = operate {
@@ -129,7 +144,7 @@ class ShulayimViewModel(application: Application) : AndroidViewModel(application
                 val out = ByteArrayOutputStream(); val buffer = ByteArray(8192)
                 while (true) { val n = stream.read(buffer); if (n < 0) break
                     require(out.size() + n <= Limits.MAX_BACKUP_BYTES) { "הקובץ גדול ממגבלת הגיבוי של 8 מגה־בייט" }; out.write(buffer, 0, n) }
-                out.toByteArray().toString(Charsets.UTF_8)
+                BackupText.decodeUtf8(out.toByteArray())
             } ?: error("No input stream")
         }
         val report = repository.importBackup(text)

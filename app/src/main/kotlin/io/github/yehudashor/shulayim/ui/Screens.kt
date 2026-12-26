@@ -137,8 +137,7 @@ fun LoadingScreen() { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.C
     }
 }
 
-@Composable fun SearchScreen(snapshot: LibrarySnapshot, onNotebook: (String) -> Unit, onOpen: (String, String) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
+@Composable fun SearchScreen(snapshot: LibrarySnapshot, query: String, onQueryChanged: (String) -> Unit, onNotebook: (String) -> Unit, onOpen: (String, String) -> Unit) {
     val page by produceState<SearchPage?>(null, snapshot, query) {
         value = null
         if (query.isNotBlank()) {
@@ -151,8 +150,8 @@ fun LoadingScreen() { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.C
     val books = current?.books.orEmpty()
     val searching = query.isNotBlank() && current == null
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        item { OutlinedTextField(query, { if (it.length <= 1000) query = it }, label = { Text("מילה, רעיון או קטע שזכרת") }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "ניקוי החיפוש") } }, modifier = Modifier.fillMaxWidth().testTag("search_input"), shape = RoundedCornerShape(20.dp)) }
+        item { OutlinedTextField(query, { if (it.length <= 1000) onQueryChanged(it) }, label = { Text("מילה, רעיון או קטע שזכרת") }, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQueryChanged("") }) { Icon(Icons.Outlined.Close, "ניקוי החיפוש") } }, modifier = Modifier.fillMaxWidth().testTag("search_input"), shape = RoundedCornerShape(20.dp)) }
         item { Text(when { query.isBlank() -> "כל המקורות והמחשבות שלך, במרחק מילה."; searching -> "מחפשים במקורות ובמחשבות…"; else -> "${results.size} נקודות ו־${books.size} אוספים נמצאו" }, style = MaterialTheme.typography.titleMedium) }
         items(books, key = { "book_${it.id}" }) { book -> NotebookRow(book, snapshot.clipsFor(book.id), { onNotebook(book.id) }) }
         if (query.isNotBlank() && !searching && results.isEmpty() && books.isEmpty()) item { Text("לא מצאנו התאמה. כדאי לנסות מילה אחרת מהמקור או מההערה.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -169,8 +168,8 @@ fun LoadingScreen() { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.C
 private data class SearchPage(val snapshot: LibrarySnapshot, val query: String, val hits: List<SearchHit>, val books: List<Notebook>)
 
 @Composable fun DraftScreen(notebook: Notebook, clips: List<Clip>, busy: Boolean, onIntroChanged: (String) -> Unit, onInclude: (Clip) -> Unit,
-    onCopy: (String) -> Unit, onShare: (String) -> Unit, onExport: (String) -> Unit) {
-    var intro by rememberSaveable(notebook.id) { mutableStateOf(notebook.draftIntro) }
+    onCopy: (String) -> Unit, onShare: (String) -> Unit, onExport: (String) -> Unit, introDraft: String?, onIntroEdited: (String) -> Unit) {
+    val intro = introDraft ?: notebook.draftIntro
     var choose by rememberSaveable { mutableStateOf(false) }
     var exact by rememberSaveable { mutableStateOf(false) }
     val draftNotebook = notebook.copy(draftIntro = intro)
@@ -202,8 +201,11 @@ private data class SearchPage(val snapshot: LibrarySnapshot, val query: String, 
                     Column(Modifier.weight(1f)) { Text(clip.quote, maxLines = 2, overflow = TextOverflow.Ellipsis); Text(clip.kind.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
                 } }
             } else {
-                item { OutlinedTextField(intro, { if (it.length <= Limits.MAX_DESCRIPTION) intro = it }, label = { Text("המילים שלך לפני הנקודות") }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4) }
-                if (intro != notebook.draftIntro) item { TextButton(onClick = { onIntroChanged(intro) }, enabled = !busy) { Text("לשמור את הפתיח לאוסף") } }
+                item { OutlinedTextField(intro, { if (it.length <= Limits.MAX_NOTE) onIntroEdited(it) }, label = { Text("המילים שלך לפני הנקודות") }, modifier = Modifier.fillMaxWidth().testTag("draft_intro"), minLines = 2, maxLines = 4) }
+                if (intro != notebook.draftIntro) item { Column {
+                    Text("טיוטת הפתיח נשמרת במכשיר. שמירה לאוסף תכלול אותה גם בגיבוי.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { onIntroChanged(intro) }, enabled = !busy) { Text("לשמור את הפתיח לאוסף") }
+                } }
                 item { TextButton(onClick = { exact = !exact }) { Text(if (exact) "לחזור לתצוגת הקריאה" else "לראות את הנוסח המדויק שיועתק") } }
                 if (included == 0) item { Text("בחר לפחות נקודה אחת כדי להרכיב את התגובה.") }
                 if (exact) item { SelectionContainer { Text(reply.take(80_000), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("exact_reply")) } }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.yehudashor.shulayim.model.BackupTextTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-26T13:41:20" hostname="e8a1c5bd80bf" time="0.078">
+  <properties/>
+  <testcase name="truncated UTF-8 sequence is rejected instead of becoming replacement text" classname="io.github.yehudashor.shulayim.model.BackupTextTest" time="0.071"/>
+  <testcase name="Hebrew source retains spaces line endings and combining marks" classname="io.github.yehudashor.shulayim.model.BackupTextTest" time="0.002"/>
+  <testcase name="empty input remains empty for backup format validation" classname="io.github.yehudashor.shulayim.model.BackupTextTest" time="0.0"/>
+  <testcase name="mixed source retains directional marks emoji and literal replacement character" classname="io.github.yehudashor.shulayim.model.BackupTextTest" time="0.002"/>
+  <testcase name="invalid UTF-8 byte is rejected instead of becoming replacement text" classname="io.github.yehudashor.shulayim.model.BackupTextTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,29 @@
+{
+  "recordedAt": "2026-12-26T15:40:24.595502+02:00",
+  "status": "timed_out_before_boot_completed",
+  "engineVersion": "37.3.10.0",
+  "apiLevel": 35,
+  "avd": "Shulayim_API35",
+  "serial": "emulator-5582",
+  "display": {
+    "width": 720,
+    "height": 1560,
+    "density": 320
+  },
+  "cpuAcceleration": "off",
+  "graphicsMode": "software",
+  "bootTimeoutSeconds": 600,
+  "lastObservedBootCompleted": "",
+  "processStopped": true,
+  "phoneUsed": false,
+  "apkInstalledLocally": false,
+  "appUiTestsPassedLocally": false,
+  "screenshotAvailable": false,
+  "observedServiceStartup": [
+    "[  238.221962] init: starting service 'zygote'...",
+    "[  317.521083] init: starting service 'surfaceflinger'...",
+    "[  327.448948] init: starting service 'adbd'..."
+  ],
+  "nextValidationEnvironment": "accelerated GitHub Actions emulator",
+  "runtimeLogRelativeToWorkspace": "תשתית_בנייה/הרצת_אמולטור/יומן_אמולטור.log"
+}

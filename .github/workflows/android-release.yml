@@ -1,4 +1,4 @@
-name: Android — בדיקות והפצה
+name: אנדרואיד — בדיקות והפצה
 
 on:
   push:
@@ -27,18 +27,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: הכנת Java
+      - name: הכנת סביבת ההרצה
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - name: הכנת Gradle ואימות המעטפת
+      - name: הכנת כלי הבנייה ואימות המעטפת
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
           cache-read-only: ${{ github.event_name == 'pull_request' }}
           dependency-graph: disabled
-      - name: התקנת כלי Android
+      - name: התקנת כלי הפיתוח
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - name: בדיקות מנגנון ההפצה
         run: python3 -m unittest discover -s scripts/tests -p 'test_release.py' -v
@@ -65,7 +65,7 @@ jobs:
           retention-days: 14
 
   emulator:
-    name: מסע משתמש באמולטור Android
+    name: מסע משתמש באמולטור
     needs: quality
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -74,12 +74,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: הכנת Java
+      - name: הכנת סביבת ההרצה
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - name: הכנת Gradle
+      - name: הכנת כלי הבנייה
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
@@ -89,7 +89,7 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
-      - name: התקנת כלי Android
+      - name: התקנת כלי הפיתוח
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - name: בדיקות ממשק אמיתיות
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -125,7 +125,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     concurrency:
       group: shulayim-stable-release
       cancel-in-progress: false
@@ -148,19 +148,19 @@ jobs:
           --output "$RUNNER_TEMP/shulayim-metadata.json"
           --github-output "$GITHUB_OUTPUT"
           --check-latest
-      - name: הכנת Java
+      - name: הכנת סביבת ההרצה
         if: steps.version.outputs.should_release == 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - name: הכנת Gradle
+      - name: הכנת כלי הבנייה
         if: steps.version.outputs.should_release == 'true'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
           dependency-graph: disabled
-      - name: התקנת כלי Android
+      - name: התקנת כלי הפיתוח
         if: steps.version.outputs.should_release == 'true'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - name: הכנת מפתח החתימה בתיקייה זמנית
@@ -180,7 +180,7 @@ jobs:
           target.write_bytes(base64.b64decode(encoded, validate=True))
           target.chmod(0o600)
           PY
-      - name: בניית קובץ התקנה חתום
+      - name: בניית קדם־גרסה אמיתית וגרסת הפצה באותה חתימה
         if: steps.version.outputs.should_release == 'true'
         env:
           SHULAYIM_VERSION_CODE: ${{ steps.version.outputs.version_code }}
@@ -189,13 +189,51 @@ jobs:
           SHULAYIM_STORE_PASSWORD: ${{ secrets.SHULAYIM_STORE_PASSWORD }}
           SHULAYIM_KEY_ALIAS: ${{ secrets.SHULAYIM_KEY_ALIAS }}
           SHULAYIM_KEY_PASSWORD: ${{ secrets.SHULAYIM_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: |
+          SHULAYIM_VERSION_CODE=1 SHULAYIM_VERSION_NAME=0.0.1 ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/shulayim-upgrade"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/shulayim-upgrade/shulayim-baseline.apk"
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+      - name: הפעלת האצה לבדיקת השדרוג
+        if: steps.version.outputs.should_release == 'true'
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: התקנה, שמירה ושדרוג של קובץ ההפצה באמולטור
+        if: steps.version.outputs.should_release == 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: >-
+            python3 scripts/בדיקת_שדרוג_חתום.py
+            --previous-apk "$RUNNER_TEMP/shulayim-upgrade/shulayim-baseline.apk"
+            --release-apk app/build/outputs/apk/release/app-release.apk
+            --metadata "$RUNNER_TEMP/shulayim-metadata.json"
+            --output build/בדיקת_שדרוג_חתום
+      - name: שמירת ראיות השדרוג והמסך החתום
+        if: always() && steps.version.outputs.should_release == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: בדיקת-שדרוג-חתום-${{ github.run_number }}
+          path: build/בדיקת_שדרוג_חתום/**
+          if-no-files-found: warn
+          retention-days: 30
       - name: אימות חתימה, גרסה והרשאות
         if: steps.version.outputs.should_release == 'true'
         run: >-
           python3 scripts/הפצה.py verify
           --metadata "$RUNNER_TEMP/shulayim-metadata.json"
           --apk app/build/outputs/apk/release/app-release.apk
+          --runtime-report build/בדיקת_שדרוג_חתום/אימות_שדרוג_חתום.json
           --output "$RUNNER_TEMP/shulayim-release"
       - name: יצירת טיוטה, אימות הקבצים ופרסום
         if: steps.version.outputs.should_release == 'true'
