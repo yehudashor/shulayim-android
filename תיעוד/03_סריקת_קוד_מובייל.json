@@ -1,0 +1,22 @@
+{
+  "status": "advisory",
+  "files_checked": 16,
+  "mobile_files_checked": 7,
+  "bytes_read": 154148,
+  "issues": [],
+  "warnings": [],
+  "skipped_files": [
+    "ShulayimApplication.kt",
+    "ShulayimViewModel.kt",
+    "BackupValidation.kt",
+    "ShulayimDatabase.kt",
+    "ShulayimRepository.kt",
+    "ShulayimRepositoryTest.kt",
+    "Models.kt",
+    "ReplyComposer.kt",
+    "ReplyComposerTest.kt"
+  ],
+  "incomplete": [],
+  "compliant": null,
+  "limitations": "No conformance or runtime checks. No findings does not establish safety, accessibility or quality."
+}

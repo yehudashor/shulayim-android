@@ -1,0 +1,6 @@
+גופן: `Heebo`
+יוצרים: פרויקט `Heebo`, בהובלת עודד עזר.
+מקור: https://github.com/google/fonts/tree/main/ofl/heebo
+רישיון: `SIL Open Font License 1.1`, מצורף בקובץ `OFL.txt`.
+משקלים סטטיים 400, 500, 600 ו־700 הופקו מתוך הגופן המשתנה בעזרת `fontTools`.
+הגופן נארז באפליקציה; אין הורדה בזמן שימוש.
