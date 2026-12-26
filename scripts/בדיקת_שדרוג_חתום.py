@@ -20,6 +20,33 @@ QUOTE = 'מקור בדיקת שדרוג 7391.\nהשורה השנייה נשאר�
 NOTE = 'release_upgrade_note_7391'
 
 
+def parse_installed_package(package_dump: str, uid_listing: str) -> dict:
+    # PackageManager's documented -U output is the UID source. The diagnostic
+    # dumpsys field named userId is not present on every Android release.
+    # AOSP: services/core/java/com/android/server/pm/PackageManagerShellCommand.java
+    uids = re.findall(r'^package:' + re.escape(APP_ID) + r'[ \t]+uid:(\d+)[ \t]*$', uid_listing, re.MULTILINE)
+    if len(uids) != 1:
+        raise AssertionError('Expected exactly one installed package UID for the application')
+    fields = {'uid': int(uids[0]), 'androidUserId': 0}
+    for key, pattern in {
+        'versionCode': r'\bversionCode=(\d+)',
+        'firstInstallTime': r'\bfirstInstallTime=([^\r\n]+)',
+    }.items():
+        values = set(value.strip() for value in re.findall(pattern, package_dump))
+        if len(values) != 1 or not next(iter(values), ''):
+            raise AssertionError(f'Installed package metadata missing or ambiguous: {key}')
+        fields[key] = values.pop()
+    fields['versionCode'] = int(fields['versionCode'])
+    return fields
+
+
+def verify_installation_continuity(before: dict, after: dict, expected_version: int) -> None:
+    if after['versionCode'] != expected_version:
+        raise AssertionError('The newer signed APK was not installed')
+    if any(before[key] != after[key] for key in ['uid', 'androidUserId', 'firstInstallTime']):
+        raise AssertionError('Installation identity changed during the supposed in-place update')
+
+
 class Device:
     def __init__(self, directory: Path):
         self.directory = directory
@@ -42,6 +69,8 @@ class Device:
             raise RuntimeError('This data-writing check is restricted to an emulator')
         if self.shell('pm', 'path', APP_ID, check=False):
             raise RuntimeError('Expected a clean emulator; an existing installation will not be removed')
+        if self.shell('am', 'get-current-user') != '0':
+            raise RuntimeError('The clean emulator must use Android user 0 for this installation check')
         self.shell('settings', 'put', 'system', 'font_scale', '1.0')
         self.shell('input', 'keyevent', 'KEYCODE_WAKEUP')
         self.shell('wm', 'dismiss-keyguard')
@@ -101,20 +130,12 @@ class Device:
         self.tree()
         (self.directory / f'{name}.xml').write_bytes(ElementTree.tostring(self.last_tree, encoding='utf-8'))
 
-    def installed(self) -> dict:
+    def installed(self, stage: str) -> dict:
         output = self.shell('dumpsys', 'package', APP_ID)
-        fields = {}
-        for key, pattern in {
-            'versionCode': r'\bversionCode=(\d+)',
-            'userId': r'\buserId=(\d+)',
-            'firstInstallTime': r'\bfirstInstallTime=([^\r\n]+)',
-        }.items():
-            match = re.search(pattern, output)
-            if not match:
-                raise AssertionError(f'Installed package metadata missing: {key}')
-            fields[key] = match[1].strip()
-        fields['versionCode'] = int(fields['versionCode'])
-        return fields
+        (self.directory / f'{stage}_נתוני_חבילה.txt').write_text(output, encoding='utf-8')
+        uid_listing = self.shell('pm', 'list', 'packages', '-U', '--user', '0', APP_ID)
+        (self.directory / f'{stage}_זהות_חבילה.txt').write_text(uid_listing, encoding='utf-8')
+        return parse_installed_package(output, uid_listing)
 
     def restart_and_open_saved_point(self, stage: str):
         self.shell('am', 'force-stop', APP_ID)
@@ -164,7 +185,7 @@ def main():
         if metadata['versionCode'] <= 1:
             raise AssertionError('The candidate must be newer than the baseline build')
         device.adb('install', '--no-streaming', str(args.previous_apk), timeout=180)
-        before = device.installed()
+        before = device.installed('01_לפני_השדרוג')
         if before['versionCode'] != 1:
             raise AssertionError('The real baseline APK was not installed')
         device.shell('am', 'start', '-W', '-n', f'{APP_ID}/.MainActivity', '-a', 'android.intent.action.SEND', '-t', 'text/plain',
@@ -179,11 +200,8 @@ def main():
         device.restart_and_open_saved_point('01_לפני_השדרוג')
         device.shell('am', 'force-stop', APP_ID)
         device.adb('install', '--no-streaming', '-r', str(args.release_apk), timeout=180)
-        after = device.installed()
-        if after['versionCode'] != metadata['versionCode']:
-            raise AssertionError('The newer signed APK was not installed')
-        if any(before[key] != after[key] for key in ['userId', 'firstInstallTime']):
-            raise AssertionError('Installation identity changed during the supposed in-place update')
+        after = device.installed('02_אחרי_השדרוג')
+        verify_installation_continuity(before, after, metadata['versionCode'])
         device.restart_and_open_saved_point('02_אחרי_השדרוג')
         complete, crashes = device.collect_logs()
         if APP_ID in crashes or re.search(r'ANR in\s+' + re.escape(APP_ID), complete):

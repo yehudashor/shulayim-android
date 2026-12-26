@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,6 +11,56 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("release", Path(__file__).resolve().parents[1] / "הפצה.py")
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+
+upgrade_spec = importlib.util.spec_from_file_location("upgrade", Path(__file__).resolve().parents[1] / "בדיקת_שדרוג_חתום.py")
+upgrade = importlib.util.module_from_spec(upgrade_spec)
+upgrade_spec.loader.exec_module(upgrade)
+
+
+class InstalledPackageIdentityTest(unittest.TestCase):
+    # Minimal diagnostic fixtures exercise the observed missing-userId condition.
+    # They are not represented as verbatim output from the failed emulator run.
+    PACKAGE_FIELDS = "versionCode=1 minSdk=26 targetSdk=35\nfirstInstallTime=2026-12-26 14:23:55\n"
+    UID_OUTPUT = f"package:{release.APP_ID} uid:10157\n"
+
+    def test_uid_is_available_without_a_dumpsys_user_id_field(self):
+        fields = upgrade.parse_installed_package("appId=10157\n" + self.PACKAGE_FIELDS, self.UID_OUTPUT)
+        self.assertEqual(10157, fields["uid"])
+        self.assertEqual(0, fields["androidUserId"])
+        self.assertEqual(1, fields["versionCode"])
+        self.assertEqual("2026-12-26 14:23:55", fields["firstInstallTime"])
+
+    def test_older_dumpsys_user_id_field_keeps_the_same_identity(self):
+        older = upgrade.parse_installed_package("userId=10157\n" + self.PACKAGE_FIELDS, self.UID_OUTPUT)
+        newer = upgrade.parse_installed_package("appId=10157\n" + self.PACKAGE_FIELDS, self.UID_OUTPUT)
+        self.assertEqual(older, newer)
+
+    def test_missing_ambiguous_or_other_package_identity_is_rejected(self):
+        for invalid in ["", self.UID_OUTPUT.replace(release.APP_ID, release.APP_ID + ".test"), self.UID_OUTPUT * 2]:
+            with self.subTest(uid_listing=invalid), self.assertRaises(AssertionError):
+                upgrade.parse_installed_package(self.PACKAGE_FIELDS, invalid)
+        for invalid in ["", "versionCode=1\n", "firstInstallTime=2026-12-26 14:23:55\n",
+                        self.PACKAGE_FIELDS + "firstInstallTime=2026-12-26 14:24:55\n"]:
+            with self.subTest(package_dump=invalid), self.assertRaises(AssertionError):
+                upgrade.parse_installed_package(invalid, self.UID_OUTPUT)
+
+    def test_update_still_rejects_changed_uid_install_time_or_version(self):
+        before = upgrade.parse_installed_package(self.PACKAGE_FIELDS, self.UID_OUTPUT)
+        after = {**before, "versionCode": 1004}
+        upgrade.verify_installation_continuity(before, after, 1004)
+        for key, value in [("uid", 10158), ("androidUserId", 10),
+                           ("firstInstallTime", "2026-12-26 14:24:55"), ("versionCode", 1)]:
+            with self.subTest(changed=key), self.assertRaises(AssertionError):
+                upgrade.verify_installation_continuity(before, {**after, key: value}, 1004)
+
+    def test_raw_package_evidence_is_saved_before_parsing_can_fail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            device = upgrade.Device(Path(directory))
+            with patch.object(device, "shell", side_effect=[self.PACKAGE_FIELDS, "no matching package"]):
+                with self.assertRaises(AssertionError):
+                    device.installed("01_לפני_השדרוג")
+            self.assertEqual(self.PACKAGE_FIELDS, (Path(directory) / "01_לפני_השדרוג_נתוני_חבילה.txt").read_text())
+            self.assertEqual("no matching package", (Path(directory) / "01_לפני_השדרוג_זהות_חבילה.txt").read_text())
 
 
 class ReleaseSafetyTest(unittest.TestCase):
